@@ -1,0 +1,98 @@
+import org.gradle.external.javadoc.JavadocMemberLevel
+
+plugins {
+    id 'application'
+}
+
+group = 'ru.coursework'
+version = '1.0'
+
+repositories { mavenCentral() }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+application { mainClass = 'ru.coursework.elibrary.Main' }
+
+def javafxVersion = '21.0.13.1'
+def javafxPlatform = System.getProperty('os.name').toLowerCase().contains('win') ? 'win' : 'linux'
+
+configurations {
+    javafxWin
+    javafxLinux
+}
+
+dependencies {
+    implementation 'io.rest-assured:rest-assured:6.1.0'
+    implementation 'org.jsoup:jsoup:1.24.1'
+    implementation 'org.apache.logging.log4j:log4j-api:2.26.1'
+    runtimeOnly 'org.apache.logging.log4j:log4j-core:2.26.1'
+    ['base', 'graphics', 'controls', 'media', 'web'].each { module ->
+        compileOnly("org.openjfx:javafx-${module}:${javafxVersion}:${javafxPlatform}") { transitive = false }
+        runtimeOnly("org.openjfx:javafx-${module}:${javafxVersion}:${javafxPlatform}") { transitive = false }
+        javafxWin("org.openjfx:javafx-${module}:${javafxVersion}:win") { transitive = false }
+        javafxLinux("org.openjfx:javafx-${module}:${javafxVersion}:linux") { transitive = false }
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+test { useJUnitPlatform() }
+
+run {
+    classpath = sourceSets.main.runtimeClasspath.filter { !it.name.startsWith('javafx-') }
+    doFirst {
+        def modules = javafxPlatform == 'win' ? configurations.javafxWin : configurations.javafxLinux
+        jvmArgs '--module-path', modules.asPath, '--add-modules', 'javafx.controls,javafx.web'
+    }
+}
+
+jar {
+    archiveFileName = 'ElibraryAnalyzer.jar'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    doFirst {
+        manifest {
+            attributes 'Main-Class': application.mainClass.get(),
+                    'Class-Path': configurations.runtimeClasspath.files.findAll { !it.name.startsWith('javafx-') }
+                            .sort { it.name }.collect { 'lib/' + it.name }.join(' ')
+        }
+    }
+}
+
+javadoc {
+    destinationDir = file('docs/javadoc')
+    options.memberLevel = JavadocMemberLevel.PRIVATE
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.docEncoding = 'UTF-8'
+    options.addBooleanOption('Xdoclint:all,-missing', true)
+    options.addBooleanOption('quiet', true)
+}
+
+tasks.register('packageApp', Zip) {
+    dependsOn jar
+    archiveFileName = 'ElibraryAnalyzer_Ready.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(tasks.jar)
+    into('lib') { from(configurations.runtimeClasspath.filter { !it.name.startsWith('javafx-') }) }
+    into('javafx/win') { from(configurations.javafxWin) }
+    into('javafx/linux') { from(configurations.javafxLinux) }
+    into('examples') { from('examples') }
+    from('src/dist')
+    from('LICENSES.txt')
+}
+
+wrapper {
+    gradleVersion = '8.14.3'
+    distributionType = Wrapper.DistributionType.BIN
+    validateDistributionUrl = false
+    distributionSha256Sum = 'bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531'
+}

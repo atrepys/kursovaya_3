@@ -1,0 +1,9 @@
+REST Assured — Apache License 2.0 — https://github.com/rest-assured/rest-assured
+jsoup — MIT License — https://jsoup.org/license
+Log4j — Apache License 2.0 — https://logging.apache.org/log4j/2.x/license.html
+JavaFX — GPL v2 with Classpath Exception — https://openjfx.io/
+JUnit — Eclipse Public License 2.0 — https://junit.org/junit5/
+Gradle Wrapper — Apache License 2.0 — https://github.com/gradle/gradle
+
+При проверке структуры страницы использован открытый HTML-образец:
+https://github.com/Lfdd/Parser/blob/main/data%20test/page_3.html
